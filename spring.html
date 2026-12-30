@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>2027 春节倒计时 · 新年愿望墙</title>
+<meta name="description" content="距离 2027 年春节（2月6日大年初一）零点还有多久，以及一张可以贴新年愿望的便利贴墙。">
+<style>
+:root{
+  --red-deep:#7a0e12;
+  --red:#c0272d;
+  --red-bright:#e0393e;
+  --gold:#f3c75f;
+  --gold-deep:#d99a26;
+  --paper:#fff7e6;
+  --ink:#3a1410;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; min-height:100vh; color:#fff;
+  font-family:system-ui,-apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  background:
+    radial-gradient(900px 500px at 50% -80px, rgba(243,199,95,.28), transparent 60%),
+    radial-gradient(700px 500px at 90% 110%, rgba(224,57,62,.35), transparent 60%),
+    linear-gradient(180deg,#a3141c 0%, var(--red-deep) 55%, #5e0a0e 100%);
+  overflow-x:hidden;
+}
+.bg-word{
+  position:fixed; inset:auto -4% -12% auto; font-family:"Songti SC","STSong","SimSun",serif; font-weight:900;
+  font-size:min(52vw,560px); line-height:1; color:rgba(243,199,95,.08); pointer-events:none; user-select:none; z-index:0;
+}
+.dots{position:fixed; inset:0; pointer-events:none; z-index:0; opacity:.5;
+  background-image:radial-gradient(rgba(255,220,140,.35) 1px, transparent 1.6px); background-size:26px 26px;}
+.wrap{position:relative; z-index:1; max-width:880px; margin:0 auto; padding:8px 18px 28px;}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* 灯笼 */
+.lanterns{display:flex; justify-content:center; gap:clamp(18px,7vw,72px); padding-top:6px; position:relative; z-index:1}
+.lantern{ --s:clamp(44px,9vw,64px); width:var(--s); height:calc(var(--s)*1.08);
+  transform-origin:top center; animation:swing 3.6s ease-in-out infinite alternate;}
+.lantern:nth-child(2){animation-delay:-.9s}.lantern:nth-child(3){animation-delay:-1.8s}.lantern:nth-child(4){animation-delay:-.5s}
+.lantern::before{content:""; display:block; width:2px; height:16px; margin:0 auto; background:var(--gold)}
+.lantern span{display:flex; align-items:center; justify-content:center; height:78%;
+  font-family:"Songti SC","STSong","SimSun",serif; font-weight:900; font-size:calc(var(--s)*.42); color:#7a0e12;
+  background:radial-gradient(circle at 50% 35%, #ffdf8a, var(--gold) 55%, var(--gold-deep));
+  border-radius:50%/46%; box-shadow:0 8px 18px rgba(0,0,0,.35), inset 0 0 0 2px rgba(122,14,18,.25);}
+.lantern::after{content:""; display:block; width:70%; height:8px; margin:1px auto 0;
+  background:repeating-linear-gradient(90deg,var(--gold) 0 3px,transparent 3px 7px); border-radius:2px}
+@keyframes swing{from{transform:rotate(-3.5deg)}to{transform:rotate(3.5deg)}}
+
+.hero{text-align:center; padding:18px 0 6px}
+.date-line{margin:0 0 8px; color:var(--gold); letter-spacing:.14em; font-weight:700; font-size:15px}
+h1{font-family:"Songti SC","STSong","SimSun",serif; font-weight:900; margin:0; line-height:1.08; font-size:clamp(40px,9vw,72px); letter-spacing:.06em; text-shadow:0 4px 0 rgba(0,0,0,.18)}
+.gold-text{color:var(--gold)}
+.countdown{display:flex; justify-content:center; gap:clamp(8px,2.5vw,16px); margin:26px auto 6px; flex-wrap:nowrap}
+.tile{min-width:clamp(66px,18vw,132px); padding:14px 6px 12px; border-radius:14px;
+  background:linear-gradient(180deg,#d62f36,#9c141c); border:2px solid var(--gold);
+  box-shadow:0 10px 24px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.35);}
+.tile strong{display:block; font-family:"Songti SC","STSong","SimSun",serif; font-weight:900; font-variant-numeric:tabular-nums;
+  font-size:clamp(34px,9vw,58px); line-height:1; color:#fff6d8; text-shadow:0 2px 0 rgba(122,14,18,.6)}
+.tile span{display:block; margin-top:8px; color:var(--gold); font-size:14px; letter-spacing:.3em; text-indent:.3em}
+.tile.tick{animation:pop .36s ease}
+@keyframes pop{40%{transform:scale(1.06)}}
+.sub{color:rgba(255,240,200,.85); margin:14px 0 0}
+.arrived{font-family:"Songti SC","STSong","SimSun",serif; font-size:24px; font-weight:900; color:var(--gold); margin:18px 0 0}
+.hidden{display:none !important}
+
+/* 愿望墙 */
+.wall{margin-top:44px; background:rgba(122,14,18,.35); border:1px solid rgba(243,199,95,.45);
+  border-radius:20px; padding:22px 18px 26px; backdrop-filter:blur(4px)}
+.wall-head{display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap}
+.wall-head h2{font-family:"Songti SC","STSong","SimSun",serif; font-weight:900; margin:0; font-size:clamp(22px,5vw,30px); letter-spacing:.08em}
+.wall-head p{margin:0; color:var(--gold)}
+.wish-form{display:flex; gap:10px; margin-top:16px}
+.wish-form input{flex:1; min-width:0; padding:13px 14px; border-radius:12px; border:2px solid rgba(243,199,95,.7);
+  background:var(--paper); color:var(--ink); font-size:16px; font-family:inherit; outline:none}
+.wish-form input:focus{border-color:var(--gold); box-shadow:0 0 0 3px rgba(243,199,95,.35)}
+.wish-form button{flex:none; padding:13px 18px; border-radius:12px; border:0; cursor:pointer;
+  font-family:inherit; font-weight:700; font-size:16px; color:#7a0e12;
+  background:linear-gradient(180deg,#ffdf8a,var(--gold)); box-shadow:0 6px 14px rgba(0,0,0,.3)}
+.wish-form button:active{transform:translateY(1px)}
+.hint{color:rgba(255,235,190,.75); font-size:13px; margin:8px 2px 0; min-height:1.2em}
+.wall-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:16px; margin-top:18px}
+.note{position:relative; padding:20px 14px 16px; min-height:104px; color:var(--ink);
+  box-shadow:0 10px 18px rgba(0,0,0,.32); border-radius:3px 3px 10px 3px;
+  display:flex; align-items:flex-start}
+.note::before{content:""; position:absolute; top:-9px; left:50%; transform:translateX(-50%) rotate(-2deg);
+  width:64px; height:20px; background:rgba(255,240,190,.75); border:1px solid rgba(160,120,40,.25); border-radius:2px}
+.note p{margin:0; font-family:"Songti SC","STSong","SimSun",serif; font-weight:600; font-size:17px; line-height:1.55; word-break:break-word; padding-right:18px}
+.note .del{position:absolute; top:6px; right:6px; width:28px; height:28px; border-radius:50%; border:0; cursor:pointer;
+  background:rgba(58,20,16,.14); color:#5a221c; font-size:15px; line-height:1; display:flex; align-items:center; justify-content:center}
+.note .del:hover{background:rgba(58,20,16,.3); color:#fff}
+.note .del:focus-visible,.wish-form button:focus-visible,.wish-form input:focus-visible{outline:3px solid var(--gold); outline-offset:2px}
+.empty{text-align:center; color:rgba(255,235,190,.8); padding:18px 0 6px; margin:0}
+footer{text-align:center; color:rgba(255,220,150,.65); font-size:13px; margin-top:26px; letter-spacing:.12em}
+
+@media (max-width:480px){
+  .wish-form{flex-direction:column}
+  .wish-form button{width:100%}
+  .wall-grid{grid-template-columns:repeat(2,1fr); gap:12px}
+  .tile span{font-size:12px}
+}
+@media (prefers-reduced-motion:reduce){
+  .lantern,.tile.tick{animation:none}
+}
+
+</style>
+</head>
+<body>
+  <div class="bg-word" aria-hidden="true">福</div>
+  <div class="dots" aria-hidden="true"></div>
+
+  <header class="lanterns" aria-hidden="true">
+    <div class="lantern l1"><span>福</span></div>
+    <div class="lantern l2"><span>春</span></div>
+    <div class="lantern l3"><span>吉</span></div>
+    <div class="lantern l4"><span>祥</span></div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero" aria-label="春节倒计时">
+      <p class="date-line">2027 年 2 月 6 日 · 大年初一零点</p>
+      <h1>距离春节<br><span class="gold-text">还有</span></h1>
+
+      <div class="countdown" id="countdown" role="timer" aria-live="off" aria-label="倒计时">
+        <div class="tile"><strong id="d">--</strong><span>天</span></div>
+        <div class="tile"><strong id="h">--</strong><span>小时</span></div>
+        <div class="tile"><strong id="m">--</strong><span>分钟</span></div>
+        <div class="tile"><strong id="s">--</strong><span>秒</span></div>
+      </div>
+      <p class="arrived hidden" id="arrived">🎆 春节已到，恭喜发财！</p>
+      <p class="sub">愿新的一年，平安喜乐，万事顺意。</p>
+    </section>
+
+    <section class="wall" aria-label="新年愿望墙">
+      <div class="wall-head">
+        <h2>新年愿望墙</h2>
+        <p id="countText"></p>
+      </div>
+
+      <form id="wishForm" class="wish-form" autocomplete="off">
+        <label class="sr-only" for="wishInput">写下你的新年愿望</label>
+        <input id="wishInput" type="text" maxlength="60" placeholder="写一句新年愿望，按回车或点添加…" aria-describedby="hint">
+        <button type="submit">贴上愿望</button>
+      </form>
+      <p id="hint" class="hint" role="status">愿望会保存在这台设备上，刷新页面也不会丢。</p>
+
+      <div id="wallGrid" class="wall-grid"></div>
+      <p id="empty" class="empty hidden">墙上还空着呢，写下第一个愿望吧 🧧</p>
+    </section>
+
+    <footer>2027 · 丁未年春节快乐</footer>
+  </main>
+  <script>
+// 2027 春节（大年初一）零点：2027-02-06 00:00:00（本地时区）
+var TARGET = new Date(2027, 1, 6, 0, 0, 0).getTime();
+var STORAGE_KEY = "spring-festival-wishes-2027";
+
+var els = {
+  d: document.getElementById("d"), h: document.getElementById("h"),
+  m: document.getElementById("m"), s: document.getElementById("s"),
+  arrived: document.getElementById("arrived")
+};
+var tiles = { d: els.d.parentNode, h: els.h.parentNode, m: els.m.parentNode, s: els.s.parentNode };
+var last = {};
+
+function pad(n) { return String(n).padStart(2, "0"); }
+
+function setVal(key, val) {
+  if (last[key] !== val) {
+    last[key] = val;
+    els[key].textContent = val;
+    if (key === "s") { tiles.s.classList.remove("tick"); void tiles.s.offsetWidth; tiles.s.classList.add("tick"); }
+  }
+}
+
+function tick() {
+  var diff = TARGET - Date.now();
+  if (diff <= 0) {
+    setVal("d", "0"); setVal("h", "00"); setVal("m", "00"); setVal("s", "00");
+    els.arrived.classList.remove("hidden");
+    document.getElementById("countdown").setAttribute("aria-label", "春节已到");
+    return;
+  }
+  var sec = Math.floor(diff / 1000);
+  var d = Math.floor(sec / 86400);
+  var h = Math.floor((sec % 86400) / 3600);
+  var m = Math.floor((sec % 3600) / 60);
+  var s = sec % 60;
+  setVal("d", String(d)); setVal("h", pad(h)); setVal("m", pad(m)); setVal("s", pad(s));
+  document.getElementById("countdown").setAttribute("aria-label",
+    "距离春节还有 " + d + " 天 " + h + " 小时 " + m + " 分钟 " + s + " 秒");
+}
+tick();
+setInterval(tick, 1000);
+
+// ---------- 愿望墙（localStorage 持久化） ----------
+var COLORS = ["#ffe9a8", "#ffd1dc", "#c8ecd4", "#c3ddff", "#ffe3c2", "#e6d7ff", "#fff3b0", "#ffc9b8"];
+var form = document.getElementById("wishForm");
+var input = document.getElementById("wishInput");
+var grid = document.getElementById("wallGrid");
+var empty = document.getElementById("empty");
+var hint = document.getElementById("hint");
+var countText = document.getElementById("countText");
+
+function load() {
+  try {
+    var raw = localStorage.getItem(STORAGE_KEY);
+    var arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr.filter(function (w) { return w && typeof w.text === "string" && w.text.trim(); }) : [];
+  } catch (e) { return []; }
+}
+function save(list) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); }
+  catch (e) { hint.textContent = "保存失败：这台设备的浏览器存储不可用，愿望只在本次打开有效。"; }
+}
+
+var wishes = load();
+if (wishes.length === 0) {
+  // 首次打开放几张示例，之后用户可自行删除
+  wishes = [
+    { id: "seed1", text: "家人平安健康", color: 0 },
+    { id: "seed2", text: "工作顺顺利利，升职加薪", color: 2 },
+    { id: "seed3", text: "今年能去一趟旅行", color: 3 }
+  ];
+  save(wishes);
+}
+
+function render() {
+  grid.innerHTML = "";
+  wishes.forEach(function (w, i) {
+    var note = document.createElement("article");
+    note.className = "note";
+    note.style.background = w.color != null ? COLORS[w.color % COLORS.length] : COLORS[i % COLORS.length];
+    note.style.transform = "rotate(" + (((i * 37) % 5) - 2) + "deg)";
+
+    var p = document.createElement("p");
+    p.textContent = w.text;
+    note.appendChild(p);
+
+    var del = document.createElement("button");
+    del.type = "button"; del.className = "del";
+    del.textContent = "×";
+    del.setAttribute("aria-label", "删除愿望：" + w.text);
+    del.addEventListener("click", function () {
+      wishes = wishes.filter(function (x) { return x.id !== w.id; });
+      save(wishes); render(); hint.textContent = "已删除这张愿望贴。";
+    });
+    note.appendChild(del);
+    grid.appendChild(note);
+  });
+  empty.classList.toggle("hidden", wishes.length > 0);
+  countText.textContent = wishes.length ? "已贴 " + wishes.length + " 张" : "";
+}
+render();
+
+form.addEventListener("submit", function (e) {
+  e.preventDefault();
+  var text = input.value.trim();
+  if (!text) { hint.textContent = "先写一句愿望再贴吧。"; input.focus(); return; }
+  wishes.unshift({ id: String(Date.now()) + "-" + Math.random().toString(36).slice(2, 7), text: text, color: Math.floor(Math.random() * COLORS.length) });
+  save(wishes); render();
+  input.value = ""; input.focus();
+  hint.textContent = "愿望已贴上墙，刷新页面也不会丢。";
+});
+
+</script>
+</body>
+</html>
