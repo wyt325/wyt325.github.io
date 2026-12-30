@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>开心小站</title>
+<style>
+body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#0f2a43;color:#eaf4ff;margin:0;padding:24px;line-height:1.7}
+main{max-width:640px;margin:0 auto}
+h1{font-size:32px;margin:8px 0}
+.card{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:20px;margin:16px 0}
+label{display:block;margin:12px 0 4px}
+input,select{width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #7fb2dd;font-size:18px}
+button{width:100%;padding:14px;margin-top:16px;border:0;border-radius:12px;background:#ffb703;color:#222;font-size:18px;font-weight:700}
+.result{font-size:20px;margin-top:16px;white-space:pre-line}
+small{opacity:.75}
+</style>
+</head>
+<body>
+<main>
+<h1>开心小站</h1>
+<p>管道、编程、本地 AI，一点点学，一点点攒。</p>
+<section class="card">
+<h2>摇头弯速算</h2>
+<label>水平偏移 a（mm）</label>
+<input id="a" type="number" value="100">
+<label>垂直偏移 b（mm）</label>
+<input id="b" type="number" value="100">
+<label>弯头角度</label>
+<select id="deg">
+<option>22.5</option><option>30</option><option selected>45</option><option>60</option>
+</select>
+<button onclick="calc()">计算</button>
+<div class="result" id="out"></div>
+<small>学习用中心线算法，未扣弯头扣量，不能直接下料。</small>
+</section>
+<section class="card">
+<h2>学习笔记</h2>
+<ul>
+<li>单线图：先追主线，再看标高</li>
+<li>Python：先让电脑开口说话，再算摇头弯</li>
+<li>FreeCAD：从一截直管段开始建模</li>
+<li>手机 Kali：只练自己家设备</li>
+</ul>
+</section>
+<p><small>平安喜乐 · 发财暴富</small></p>
+</main>
+<script>
+function calc(){
+  const a=parseFloat(document.getElementById('a').value)||0;
+  const b=parseFloat(document.getElementById('b').value)||0;
+  const deg=parseFloat(document.getElementById('deg').value);
+  const rad=deg*Math.PI/180;
+  const offset=Math.hypot(a,b);
+  const diag=offset/Math.sin(rad);
+  const advance=offset/Math.tan(rad);
+  document.getElementById('out').textContent=
+    '真实偏移：'+offset.toFixed(1)+' mm\n'+
+    '斜管段中心线长：'+diag.toFixed(1)+' mm\n'+
+    '前进距离：'+advance.toFixed(1)+' mm';
+}
+calc();
+</script>
+</body>
+</html>
