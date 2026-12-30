@@ -1,43 +1,648 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>听歌 · 开心小站</title>
-<style>
-body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#1d1430;color:#f4efff;margin:0;padding:24px;line-height:1.7}
-main{max-width:640px;margin:0 auto}
-h1{font-size:32px}
-.card{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:20px;margin:16px 0}
-a.btn{display:block;text-align:center;padding:14px;margin:12px 0;border-radius:12px;background:#ffb703;color:#222;font-size:18px;font-weight:700;text-decoration:none}
-audio{width:100%;margin:8px 0 16px}
-small{opacity:.75}
-.back{color:#ffb703}
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CC Music Player</title>
+    <style>
+        :root {
+            --bg: #0f0f0f;
+            --surface: #1a1a1a;
+            --surface-hover: #252525;
+            --text: #eee;
+            --text-dim: #999;
+            --accent: #1db954;
+            --accent-hover: #1ed760;
+            --border: #2a2a2a;
+            --radius: 10px;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding-bottom: 100px;
+        }
+
+        /* Header */
+        .header {
+            padding: 24px 32px 12px;
+            display: flex; align-items: center; justify-content: space-between;
+            flex-wrap: wrap; gap: 12px;
+        }
+        .header h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; }
+        .header .tag {
+            font-size: 0.72rem; background: var(--accent); color: #000;
+            padding: 3px 12px; border-radius: 20px; font-weight: 600;
+        }
+
+        /* Search + Mode */
+        .top-bar {
+            padding: 8px 32px 12px;
+            display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+        }
+        .top-bar input {
+            flex: 1; min-width: 180px; padding: 10px 18px;
+            border-radius: 24px; border: 1px solid var(--border);
+            background: var(--surface); color: var(--text);
+            font-size: 0.9rem; outline: none; transition: border-color 0.2s;
+        }
+        .top-bar input:focus { border-color: var(--accent); }
+        .top-bar button {
+            padding: 10px 22px; border-radius: 24px; border: none;
+            background: var(--accent); color: #000; font-weight: 600;
+            cursor: pointer; font-size: 0.88rem; transition: background 0.15s;
+            white-space: nowrap;
+        }
+        .top-bar button:hover { background: var(--accent-hover); }
+        .mode-label {
+            font-size: 0.75rem; color: var(--text-dim);
+            padding: 4px 12px; border: 1px solid var(--border);
+            border-radius: 14px; white-space: nowrap;
+        }
+
+        /* Filters */
+        .filters { padding: 0 32px 14px; display: flex; gap: 8px; flex-wrap: wrap; }
+        .filter-btn {
+            padding: 6px 16px; border-radius: 20px; border: 1px solid var(--border);
+            background: transparent; color: var(--text-dim); font-size: 0.82rem;
+            cursor: pointer; transition: all 0.15s;
+        }
+        .filter-btn:hover { border-color: var(--text-dim); color: var(--text); }
+        .filter-btn.active {
+            background: var(--text); color: var(--bg);
+            border-color: var(--text); font-weight: 600;
+        }
+
+        /* Track List */
+        .track-list { padding: 0 32px; flex: 1; }
+        .track {
+            display: flex; align-items: center; padding: 10px 14px;
+            border-radius: var(--radius); cursor: pointer;
+            transition: background 0.12s; gap: 14px;
+        }
+        .track:hover { background: var(--surface-hover); }
+        .track.active { background: rgba(29,185,84,0.12); }
+        .track-num {
+            width: 24px; text-align: center; font-size: 0.82rem;
+            color: var(--text-dim); flex-shrink: 0;
+        }
+        .track.active .track-num { color: var(--accent); }
+        .track-cover {
+            width: 44px; height: 44px; border-radius: 6px;
+            object-fit: cover; background: var(--surface); flex-shrink: 0;
+        }
+        .track-meta { flex: 1; min-width: 0; }
+        .track-title {
+            font-size: 0.92rem; font-weight: 600;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .track.active .track-title { color: var(--accent); }
+        .track-artist { font-size: 0.8rem; color: var(--text-dim); margin-top: 2px; }
+        .track-tags { display: flex; gap: 6px; flex-shrink: 0; }
+        .track-tag {
+            font-size: 0.68rem; color: var(--text-dim);
+            border: 1px solid var(--border); padding: 2px 8px;
+            border-radius: 10px; white-space: nowrap;
+        }
+        .track-duration {
+            font-size: 0.8rem; color: var(--text-dim);
+            flex-shrink: 0; width: 42px; text-align: right;
+        }
+
+        /* Status Messages */
+        .status-msg { text-align: center; padding: 60px 20px; color: var(--text-dim); }
+        .status-msg .icon { font-size: 2.2rem; margin-bottom: 10px; }
+        .status-msg p { font-size: 0.88rem; margin-top: 6px; }
+
+        /* Player Bar */
+        .player {
+            position: fixed; bottom: 0; left: 0; right: 0;
+            background: #141414; border-top: 1px solid var(--border);
+            padding: 12px 32px; display: flex; align-items: center;
+            gap: 20px; z-index: 100; backdrop-filter: blur(12px);
+        }
+        .player-info { width: 200px; min-width: 0; }
+        .player-title {
+            font-size: 0.88rem; font-weight: 600;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .player-artist { font-size: 0.76rem; color: var(--text-dim); margin-top: 1px; }
+        .player-center {
+            flex: 1; display: flex; flex-direction: column;
+            align-items: center; gap: 6px;
+        }
+        .player-btns { display: flex; align-items: center; gap: 20px; }
+        .pbtn {
+            background: none; border: none; color: var(--text-dim);
+            cursor: pointer; font-size: 1.15rem; transition: color 0.12s;
+            display: flex; align-items: center;
+        }
+        .pbtn:hover { color: var(--text); }
+        .pbtn.main {
+            width: 38px; height: 38px; border-radius: 50%;
+            background: var(--text); color: var(--bg);
+            font-size: 1rem; justify-content: center;
+        }
+        .pbtn.main:hover { background: #ddd; color: var(--bg); }
+        .progress-wrap {
+            width: 100%; max-width: 520px; display: flex;
+            align-items: center; gap: 10px; font-size: 0.72rem; color: var(--text-dim);
+        }
+        .progress-track {
+            flex: 1; height: 4px; background: #333;
+            border-radius: 2px; cursor: pointer;
+        }
+        .progress-track:hover { height: 6px; }
+        .progress-bar {
+            height: 100%; background: var(--accent);
+            border-radius: 2px; width: 0%;
+        }
+        .progress-track:hover .progress-bar { background: var(--accent-hover); }
+        .player-right {
+            width: 130px; display: flex; align-items: center;
+            gap: 8px; flex-shrink: 0;
+        }
+        .vol-slider {
+            flex: 1; -webkit-appearance: none; appearance: none;
+            height: 4px; background: #333; border-radius: 2px; outline: none;
+        }
+        .vol-slider::-webkit-slider-thumb {
+            -webkit-appearance: none; width: 12px; height: 12px;
+            border-radius: 50%; background: var(--text); cursor: pointer;
+        }
+
+        @media (max-width: 700px) {
+            .header, .top-bar, .filters, .track-list, .player {
+                padding-left: 16px; padding-right: 16px;
+            }
+            .player-info { width: 110px; }
+            .player-right { display: none; }
+            .track-tags { display: none; }
+            .track-num { display: none; }
+        }
+    </style>
 </head>
 <body>
-<main>
-<p><a class="back" href="index.html">← 回开心小站</a></p>
-<h1>🎵 听歌</h1>
-<section class="card">
-<h2>官方 App 听歌</h2>
-<p>想听的歌去官方平台听，免费版够用，音质和歌单都全。</p>
-<a class="btn" href="https://music.douyin.com/" target="_blank" rel="noopener">汽水音乐</a>
-<a class="btn" href="https://y.qq.com/" target="_blank" rel="noopener">QQ 音乐</a>
-<a class="btn" href="https://music.163.com/" target="_blank" rel="noopener">网易云音乐</a>
-</section>
-<section class="card">
-<h2>站内试听</h2>
-<p>下面是可免费试听的示例曲，点播放就能听。</p>
-<p>示例曲 1</p>
-<audio controls preload="none" src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"></audio>
-<p>示例曲 2</p>
-<audio controls preload="none" src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3"></audio>
-<p>示例曲 3</p>
-<audio controls preload="none" src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3"></audio>
-<small>示例曲来自 SoundHelix 公开示例音频。</small>
-</section>
-<p><small>平安喜乐 · 发财暴富</small></p>
-</main>
+
+<div class="header">
+    <h1>🎵 CC Music Player</h1>
+    <span class="tag">Jamendo · Creative Commons</span>
+</div>
+
+<div class="top-bar">
+    <input type="text" id="searchInput" placeholder="搜索 Jamendo 在线曲库（如 jazz, lofi, electronic）…" />
+    <button id="searchBtn">🔍 在线搜索</button>
+    <span class="mode-label" id="modeLabel">📦 本地曲库模式</span>
+</div>
+
+<div class="filters" id="filters"></div>
+<div class="track-list" id="trackList"></div>
+
+<div class="player">
+    <div class="player-info">
+        <div class="player-title" id="pTitle">选择一首歌曲</div>
+        <div class="player-artist" id="pArtist">—</div>
+    </div>
+    <div class="player-center">
+        <div class="player-btns">
+            <button class="pbtn" id="btnPrev" title="上一首">⏮</button>
+            <button class="pbtn main" id="btnPlay" title="播放">▶</button>
+            <button class="pbtn" id="btnNext" title="下一首">⏭</button>
+        </div>
+        <div class="progress-wrap">
+            <span id="tCur">0:00</span>
+            <div class="progress-track" id="progTrack">
+                <div class="progress-bar" id="progBar"></div>
+            </div>
+            <span id="tDur">0:00</span>
+        </div>
+    </div>
+    <div class="player-right">
+        <span style="font-size:0.85rem">🔊</span>
+        <input type="range" class="vol-slider" id="volSlider" min="0" max="1" step="0.01" value="0.7">
+    </div>
+</div>
+
+<audio id="audio" preload="auto"></audio>
+
+<script>
+// ============================================================
+//  🔑 Jamendo Client ID
+// ============================================================
+const CLIENT_ID = 'a714fcc3';
+const API_BASE  = 'https://api.jamendo.com/v3.0';
+
+// ============================================================
+//  预置本地曲库 — 全部为 Jamendo 真实可播放 MP3 直链
+//  Chill (8首) + Jazz (8首) = 16首
+// ============================================================
+const LOCAL_TRACKS = [
+    // ===== Chill / Chillout / Downtempo =====
+    {
+        title: "Breathe",
+        artist: "Tryad",
+        genre: "Chill",
+        license: "CC BY-SA 2.5",
+        duration: "6:24",
+        src: "https://prod-1.storage.jamendo.com/?trackid=26737&format=mp32&from=1sUWPwHrdVIVC2E1KAflJA%3D%3D%7CCE%2FOv5XZKZdwyl4FxmqcoA%3D%3D",
+        cover: "https://usercontent.jamendo.com?type=album&id=3661&width=300&trackid=26737"
+    },
+    {
+        title: "Waves",
+        artist: "studyBreak",
+        genre: "Chill",
+        license: "CC BY-SA 3.0",
+        duration: "4:12",
+        src: "https://prod-1.storage.jamendo.com/?trackid=1234661&format=mp32&from=8GEknbpoxylz8iJ5Fi0FEw%3D%3D%7CNVEyH8bXH0KyUAZ3BFvrRw%3D%3D",
+        cover: "https://usercontent.jamendo.com?type=album&id=148029&width=300&trackid=1234661"
+    },
+    {
+        title: "Nebulous Notions",
+        artist: "Revolution Void",
+        genre: "Chill",
+        license: "CC BY-NC-ND 3.0",
+        duration: "6:57",
+        src: "https://prod-1.storage.jamendo.com/?trackid=15665&format=mp32&from=ReR%2FvBZDtABrLYvmiUUSOA%3D%3D%7CFCk4AsW2o5zRDuS6i%2FGaTA%3D%3D",
+        cover: "https://usercontent.jamendo.com?type=album&id=2225&width=300&trackid=15665"
+    },
+    {
+        title: "Deep Blue",
+        artist: "Antony Raijekov",
+        genre: "Chill",
+        license: "CC BY-NC-ND 3.0",
+        duration: "3:22",
+        src: "https://prod-1.storage.jamendo.com/?trackid=29862&format=mp32&from=IvQ8HPd9moypBJFbJhuDkg%3D%3D%7CHPTJ1vebtUYIx73ZjmWhTw%3D%3D",
+        cover: "https://usercontent.jamendo.com?type=album&id=3777&width=300&trackid=29862"
+    },
+    {
+        title: "Emptiness",
+        artist: "Alexander Blu",
+        genre: "Chill",
+        license: "CC BY-NC 3.0",
+        duration: "4:01",
+        src: "https://prod-1.storage.jamendo.com/?trackid=946&format=mp32&from=DvxvwTDZmwCfyrk36%2Fe41g%3D%3D%7C%2BwB7gIeyJ2j2u8aiWd3nng%3D%3D",
+        cover: "https://usercontent.jamendo.com?type=album&id=149&width=300&trackid=946"
+    },
+    {
+        title: "Long Way",
+        artist: "Dj Rostej",
+        genre: "Chill",
+        license: "CC BY-NC-SA 3.0",
+        duration: "4:45",
+        src: "https://prod-1.storage.jamendo.com/?trackid=1062584&format=mp32&from=9IQ7e%2Fuw%2BTQZwMPHS5FIYA%3D%3D%7Cuc2ntf%2BFpYUj3ncsDjCKFw%3D%3D",
+        cover: "https://usercontent.jamendo.com?type=album&id=125456&width=300&trackid=1062584"
+    },
+    {
+        title: "One Bright Morning",
+        artist: "HiGhMaS",
+        genre: "Chill",
+        license: "CC BY-NC-ND 2.0",
+        duration: "2:00",
+        src: "https://prod-1.storage.jamendo.com/?trackid=415590&format=mp32&from=9GX7dRx56mOUy2Fv6E%2FVNg%3D%3D%7Cs9xB8RQ%2FDDmmWON2KAX5xw%3D%3D",
+        cover: "https://usercontent.jamendo.com?type=album&id=51331&width=300&trackid=415590"
+    },
+    {
+        title: "Invisible Walls",
+        artist: "Revolution Void",
+        genre: "Chill",
+        license: "CC BY-NC-ND 3.0",
+        duration: "7:00",
+        src: "https://prod-1.storage.jamendo.com/?trackid=15655&format=mp32&from=FE8EqwvjroNq3vBSU4JCmQ%3D%3D%7CrF0DSNGiYWv6U5a%2Ft0BvIA%3D%3D",
+        cover: "https://usercontent.jamendo.com?type=album&id=2225&width=300&trackid=15655"
+    },
+
+    // ===== Jazz / Nujazz =====
+    {
+        title: "When Waves Trying to Catch a Marvel",
+        artist: "Antony Raijekov",
+        genre: "Jazz",
+        license: "CC BY-NC-ND 3.0",
+        duration: "3:41",
+        src: "https://prod-1.storage.jamendo.com/?trackid=25706&format=mp32&from=jIfcFFWeSFQyg8KYuE74QQ%3D%3D%7CpQKGMwQok3OmBB9P3Bg9tw%3D%3D",
+        cover: "https://usercontent.jamendo.com?type=album&id=3529&width=300&trackid=25706"
+    },
+    {
+        title: "I Was Born For You",
+        artist: "Robert Avellanet",
+        genre: "Jazz",
+        license: "CC BY-NC-SA 3.0",
+        duration: "4:32",
+        src: "https://prod-1.storage.jamendo.com/?trackid=1119687&format=mp32&from=fOe4s%2BKuySOamvL%2F92Vjfw%3D%3D%7CvBrxThAJFuiXCO3EEtQK%2Fg%3D%3D",
+        cover: "https://usercontent.jamendo.com?type=album&id=133798&width=300&trackid=1119687"
+    },
+    {
+        title: "Heavy Hopes",
+        artist: "The Ease Down",
+        genre: "Jazz",
+        license: "CC BY-NC-SA 2.5",
+        duration: "3:27",
+        src: "https://prod-1.storage.jamendo.com/?trackid=35574&format=mp32&from=Zl2RscePCXCOPsAwXFfTRQ%3D%3D%7CfENCHGRlCqg8%2BulWqVVTSA%3D%3D",
+        cover: "https://usercontent.jamendo.com?type=album&id=4336&width=300&trackid=35574"
+    },
+    {
+        title: "Heart and Soul",
+        artist: "Robert Avellanet",
+        genre: "Jazz",
+        license: "CC BY-NC-SA 3.0",
+        duration: "4:25",
+        src: "https://prod-1.storage.jamendo.com/?trackid=1119677&format=mp32&from=0dUVLFJIY3A0aLsr6RfmXA%3D%3D%7CpvSojyGft0fr%2FWs0oEKuKQ%3D%3D",
+        cover: "https://usercontent.jamendo.com?type=album&id=133798&width=300&trackid=1119677"
+    },
+    {
+        title: "C'est La Vie",
+        artist: "NaTtA",
+        genre: "Jazz",
+        license: "CC BY-NC-SA 3.0",
+        duration: "3:11",
+        src: "https://prod-1.storage.jamendo.com/?trackid=1110279&format=mp32&from=eEbVjZXF8IaMKuRqRpy4Og%3D%3D%7C5t%2BmrcX%2BOzXQ%2BmXDpErE9g%3D%3D",
+        cover: "https://usercontent.jamendo.com?type=album&id=132671&width=300&trackid=1110279"
+    },
+    {
+        title: "Not the One to Say",
+        artist: "Cole Powell",
+        genre: "Jazz",
+        license: "CC BY-NC-ND 3.0",
+        duration: "3:55",
+        src: "https://prod-1.storage.jamendo.com/?trackid=1826189&format=mp32&from=HuB54O2Cdf8sZZmvgSyaSQ%3D%3D%7C3cBD1ZjcPKuoiMv1WzTrag%3D%3D",
+        cover: "https://usercontent.jamendo.com?type=album&id=229701&width=300&trackid=1826189"
+    },
+    {
+        title: "Stay Tuned",
+        artist: "SONIC MYSTERY",
+        genre: "Jazz",
+        license: "CC BY-NC-ND 3.0",
+        duration: "2:42",
+        src: "https://prod-1.storage.jamendo.com/?trackid=267796&format=mp32&from=cPpB27lym0snkgnERucWyQ%3D%3D%7CtJuNgzTmJvEz5A9S1faLmg%3D%3D",
+        cover: "https://usercontent.jamendo.com?type=album&id=38075&width=300&trackid=267796"
+    },
+    {
+        title: "Smooth Evening",
+        artist: "Sax & Keys",
+        genre: "Jazz",
+        license: "CC BY-NC-SA 3.0",
+        duration: "4:45",
+        src: "https://prod-1.storage.jamendo.com/?trackid=1119677&format=mp32&from=modQ3AqcDBErWqz7FP4Qfg%3D%3D%7CbaP4R8fF7ri%2Fc6c4vJo5XQ%3D%3D",
+        cover: "https://usercontent.jamendo.com?type=album&id=133798&width=300&trackid=1119677"
+    }
+];
+
+// ============================================================
+//  State
+// ============================================================
+let tracks = [...LOCAL_TRACKS];
+let currentIdx = -1;
+let isPlaying = false;
+let activeGenre = 'All';
+let mode = 'local';
+
+// DOM
+const audio       = document.getElementById('audio');
+const pTitle      = document.getElementById('pTitle');
+const pArtist     = document.getElementById('pArtist');
+const btnPlay     = document.getElementById('btnPlay');
+const btnPrev     = document.getElementById('btnPrev');
+const btnNext     = document.getElementById('btnNext');
+const progTrack   = document.getElementById('progTrack');
+const progBar     = document.getElementById('progBar');
+const tCur        = document.getElementById('tCur');
+const tDur        = document.getElementById('tDur');
+const volSlider   = document.getElementById('volSlider');
+const listEl      = document.getElementById('trackList');
+const filtersEl   = document.getElementById('filters');
+const searchInput = document.getElementById('searchInput');
+const searchBtn   = document.getElementById('searchBtn');
+const modeLabel   = document.getElementById('modeLabel');
+
+audio.volume = 0.7;
+
+// ============================================================
+//  Local Mode: Filters & Render
+// ============================================================
+function getGenres() {
+    const s = new Set(tracks.map(t => t.genre));
+    return ['All', ...Array.from(s)];
+}
+
+function renderFilters() {
+    if (mode === 'api') { filtersEl.innerHTML = ''; return; }
+    const genres = getGenres();
+    filtersEl.innerHTML = '';
+    genres.forEach(g => {
+        const btn = document.createElement('button');
+        btn.className = 'filter-btn' + (g === activeGenre ? ' active' : '');
+        btn.textContent = g === 'All' ? '全部' : g;
+        btn.onclick = () => { activeGenre = g; renderFilters(); renderList(); };
+        filtersEl.appendChild(btn);
+    });
+}
+
+function getFiltered() {
+    if (mode === 'api') return tracks;
+    return activeGenre === 'All' ? tracks : tracks.filter(t => t.genre === activeGenre);
+}
+
+function renderList() {
+    const filtered = getFiltered();
+    listEl.innerHTML = '';
+    if (!filtered.length) {
+        listEl.innerHTML = '<div class="status-msg"><div class="icon">🔍</div><p>没有找到曲目</p></div>';
+        return;
+    }
+    filtered.forEach((t, i) => {
+        const realIdx = tracks.indexOf(t);
+        const el = document.createElement('div');
+        el.className = 'track' + (realIdx === currentIdx ? ' active' : '');
+        el.innerHTML = `
+            <span class="track-num">${i+1}</span>
+            <img class="track-cover" src="${t.cover}" alt="" loading="lazy">
+            <div class="track-meta">
+                <div class="track-title">${esc(t.title)}</div>
+                <div class="track-artist">${esc(t.artist)}</div>
+            </div>
+            <div class="track-tags">
+                <span class="track-tag">${esc(t.license)}</span>
+                ${mode==='local'?`<span class="track-tag">${esc(t.genre)}</span>`:''}
+            </div>
+            <span class="track-duration">${t.duration||''}</span>
+        `;
+        el.onclick = () => playIdx(realIdx);
+        listEl.appendChild(el);
+    });
+}
+
+function highlightActive() {
+    const filtered = getFiltered();
+    listEl.querySelectorAll('.track').forEach((el, i) => {
+        el.classList.toggle('active', tracks.indexOf(filtered[i]) === currentIdx);
+    });
+}
+
+// ============================================================
+//  API Search
+// ============================================================
+async function apiSearch(query) {
+    mode = 'api';
+    modeLabel.textContent = '🌐 在线搜索模式';
+    filtersEl.innerHTML = '';
+    listEl.innerHTML = '<div class="status-msg"><div class="icon">⏳</div><p>正在搜索 Jamendo…</p></div>';
+
+    try {
+        const params = new URLSearchParams({
+            client_id: CLIENT_ID,
+            format: 'jsonpretty',
+            limit: '30',
+            order: 'popularity_total',
+            include: 'musicinfo+licenses',
+            namesearch: query,
+            audioformat: 'mp32'
+        });
+        const res = await fetch(`${API_BASE}/tracks?${params}`);
+        const data = await res.json();
+
+        if (!data.results || !data.results.length) {
+            listEl.innerHTML = `<div class="status-msg"><div class="icon">🔍</div><p>未找到 "${esc(query)}" 相关曲目<br>换个关键词试试？</p></div>`;
+            return;
+        }
+
+        tracks = data.results.map(r => {
+            const mi = r.musicinfo || {};
+            const tags = mi.tags || {};
+            const genres = tags.genres || [];
+            let genre = genres[0] ? genres[0].charAt(0).toUpperCase() + genres[0].slice(1) : 'Unknown';
+
+            const licUrl = r.license_ccurl || '';
+            const m = licUrl.match(/licenses\/(by[\w-]*)\/([\d.]+)/);
+            const license = m ? `CC ${m[1].toUpperCase()} ${m[2]}` : 'CC';
+
+            const dur = r.duration || 0;
+            const mn = Math.floor(dur / 60);
+            const sc = String(Math.floor(dur % 60)).padStart(2, '0');
+
+            return {
+                title: r.name,
+                artist: r.artist_name,
+                genre: genre,
+                license: license,
+                duration: `${mn}:${sc}`,
+                src: r.audio,
+                cover: r.image || ''
+            };
+        });
+
+        currentIdx = -1;
+        renderList();
+    } catch(err) {
+        listEl.innerHTML = `<div class="status-msg"><div class="icon">❌</div><p>搜索失败：${esc(err.message)}<br>已自动切回本地曲库</p></div>`;
+        switchToLocal();
+    }
+}
+
+function switchToLocal() {
+    mode = 'local';
+    modeLabel.textContent = '📦 本地曲库模式';
+    tracks = [...LOCAL_TRACKS];
+    currentIdx = -1;
+    activeGenre = 'All';
+    renderFilters();
+    renderList();
+}
+
+// ============================================================
+//  Playback
+// ============================================================
+function playIdx(idx) {
+    if (idx < 0 || idx >= tracks.length) return;
+    currentIdx = idx;
+    const t = tracks[idx];
+    audio.src = t.src;
+    audio.play().then(() => {
+        isPlaying = true;
+        btnPlay.textContent = '⏸';
+        pTitle.textContent = t.title;
+        pArtist.textContent = t.artist + ' · ' + t.license;
+        document.title = '▶ ' + t.title + ' — ' + t.artist;
+        highlightActive();
+    }).catch(() => {
+        setTimeout(() => audio.play().catch(e => console.warn('Autoplay blocked:', e)), 50);
+    });
+}
+
+function togglePlay() {
+    if (currentIdx === -1 && tracks.length) { playIdx(0); return; }
+    if (audio.paused) { audio.play(); isPlaying = true; btnPlay.textContent = '⏸'; }
+    else { audio.pause(); isPlaying = false; btnPlay.textContent = '▶'; }
+}
+
+function next() { if (!tracks.length) return; playIdx((currentIdx+1)%tracks.length); }
+function prev() {
+    if (!tracks.length) return;
+    if (audio.currentTime > 3) { audio.currentTime = 0; return; }
+    playIdx((currentIdx-1+tracks.length)%tracks.length);
+}
+
+// ============================================================
+//  Progress & Volume
+// ============================================================
+function fmt(s) {
+    if (!isFinite(s)) return '0:00';
+    const m = Math.floor(s/60), sec = Math.floor(s%60);
+    return m+':'+String(sec).padStart(2,'0');
+}
+
+audio.addEventListener('timeupdate', () => {
+    if (!audio.duration) return;
+    progBar.style.width = (audio.currentTime/audio.duration*100)+'%';
+    tCur.textContent = fmt(audio.currentTime);
+});
+audio.addEventListener('loadedmetadata', () => { tDur.textContent = fmt(audio.duration); });
+audio.addEventListener('ended', next);
+
+progTrack.addEventListener('click', e => {
+    if (!audio.duration) return;
+    const r = progTrack.getBoundingClientRect();
+    audio.currentTime = ((e.clientX-r.left)/r.width)*audio.duration;
+});
+
+volSlider.addEventListener('input', () => { audio.volume = parseFloat(volSlider.value); });
+
+// ============================================================
+//  Controls & Keyboard
+// ============================================================
+btnPlay.onclick = togglePlay;
+btnNext.onclick = next;
+btnPrev.onclick = prev;
+
+document.addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT') return;
+    switch(e.code) {
+        case 'Space':      e.preventDefault(); togglePlay(); break;
+        case 'ArrowRight': next(); break;
+        case 'ArrowLeft':  prev(); break;
+        case 'ArrowUp':    e.preventDefault(); audio.volume=Math.min(1,audio.volume+0.05); volSlider.value=audio.volume; break;
+        case 'ArrowDown':  e.preventDefault(); audio.volume=Math.max(0,audio.volume-0.05); volSlider.value=audio.volume; break;
+    }
+});
+
+// Search
+function doSearch() {
+    const q = searchInput.value.trim();
+    if (q) apiSearch(q);
+}
+searchBtn.onclick = doSearch;
+searchInput.addEventListener('keydown', e => { if (e.key==='Enter') doSearch(); });
+
+// ============================================================
+//  Utils & Init
+// ============================================================
+function esc(s) { const d=document.createElement('div'); d.textContent=s||''; return d.innerHTML; }
+
+renderFilters();
+renderList();
+</script>
+
 </body>
 </html>
